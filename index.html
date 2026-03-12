@@ -1,0 +1,368 @@
+<!--
+meta:
+  title: "Stadionregnskapet: Hva har det kostet oss?"
+  newspaper: "Fredriksstad Blad"
+  author_full_name: "Mathias Bakke Eidissen"
+  created_date: "2024-05-22"
+  expires_date: "2024-06-21"
+  source: "Innsendte tall fra Fredriksstad kommune / FB"
+  risks: "Tall for 2024-2026 kan være budsjetterte/prognoser."
+  responsibility: "Ansvarlig redaktør/avisa er ansvarlig for publisert redaksjonell kode."
+-->
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stadionregnskapet</title>
+    <style>
+        :root {
+            --primary: #BE0064;
+            --investment: #8a0049;
+            --profit: #2e7d32;
+            --accent: #004E46;
+            --surface: #F3EBE9;
+            --bg: #F8F9DF;
+            --text: #1A1A1A;
+            --white: #FFFFFF;
+            --gray: #666;
+            --grid: #e0e0e0;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Instrument Sans", system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 12px;
+            line-height: 1.4;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--white);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        h1 { font-size: 1.4rem; margin-bottom: 4px; color: var(--primary); text-align: center; }
+        p.intro { text-align: center; font-size: 0.9rem; margin-bottom: 20px; color: var(--gray); max-width: 90%; margin-left: auto; margin-right: auto; }
+
+        .counter-box {
+            background: var(--primary);
+            color: white;
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .counter-label { font-size: 0.85rem; text-transform: uppercase; font-weight: 600; opacity: 0.9; }
+        .counter-value { 
+            font-size: 2.4rem; 
+            font-weight: 800; 
+            margin: 4px 0;
+            font-variant-numeric: tabular-nums;
+        }
+        .counter-suffix { font-size: 1rem; opacity: 0.8; }
+
+        /* Graf-område */
+        .chart-wrapper {
+            display: flex;
+            height: 350px;
+            margin-bottom: 40px;
+            padding-right: 10px;
+            position: relative;
+        }
+
+        .y-axis {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding-right: 8px;
+            border-right: 2px solid var(--text);
+            color: var(--gray);
+            font-size: 11px;
+            text-align: right;
+            width: 55px;
+            font-weight: 600;
+            height: 300px; /* Samme som chart-container */
+        }
+
+        .chart-container {
+            flex-grow: 1;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            height: 300px;
+            background-image: linear-gradient(var(--grid) 1px, transparent 1px);
+            background-size: 100% 20%;
+        }
+
+        /* Null-linje markør */
+        .zero-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--text);
+            z-index: 2;
+        }
+
+        .bar-group {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            margin: 0 2px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .stacked-bar {
+            width: 85%;
+            display: flex;
+            flex-direction: column-reverse;
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        /* For overskudd som skal gå "under" eller bare vises som grønt */
+        .stacked-bar.is-profit {
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .bar-segment { width: 100%; min-height: 1px; }
+        .segment-drift { background: var(--primary); }
+        .segment-inv { background: var(--investment); border-radius: 4px 4px 0 0; }
+        .segment-profit { background: var(--profit); border-radius: 0 0 4px 4px; }
+
+        .bar-group:hover .stacked-bar {
+            transform: scaleX(1.1);
+            filter: brightness(1.2);
+        }
+
+        .year-label {
+            position: absolute;
+            bottom: -30px;
+            font-size: 10px;
+            transform: rotate(-45deg);
+            white-space: nowrap;
+            color: var(--text);
+            font-weight: bold;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 25px;
+            font-size: 0.8rem;
+        }
+        .legend-item { display: flex; align-items: center; gap: 4px; }
+        .dot { width: 10px; height: 10px; border-radius: 2px; }
+
+        #details {
+            background: var(--surface);
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 110px;
+            border-top: 4px solid var(--primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .details-title { font-weight: 800; margin-bottom: 6px; display: block; border-bottom: 1px solid rgba(0,0,0,0.1); padding-bottom: 4px; }
+        .details-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin: 3px 0; }
+        .details-total { border-top: 1px solid rgba(0,0,0,0.1); margin-top: 6px; font-weight: 800; padding-top: 4px; font-size: 1rem; }
+
+        @media (max-width: 400px) {
+            .y-axis { width: 45px; font-size: 9px; }
+            h1 { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Stadion-regningen</h1>
+        <p class="intro">Hvor mye har kommunen brukt på stadion minus leieinntekter? (2013-2026)</p>
+    </header>
+
+    <div class="counter-box" role="status" aria-live="polite">
+        <div class="counter-label">Netto utlegg totalt</div>
+        <div class="counter-value" id="main-counter">0</div>
+        <div class="counter-suffix">kroner</div>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item"><div class="dot" style="background:var(--primary)"></div> Driftsunderskudd</div>
+        <div class="legend-item"><div class="dot" style="background:var(--investment)"></div> Investeringer</div>
+        <div class="legend-item"><div class="dot" style="background:var(--profit)"></div> Overskudd (Pluss)</div>
+    </div>
+
+    <div class="chart-wrapper">
+        <div class="y-axis">
+            <span>40M</span>
+            <span>30M</span>
+            <span>20M</span>
+            <span>10M</span>
+            <span>0</span>
+        </div>
+        <div class="chart-container" id="chart" role="img" aria-label="Søylediagram over stadionregnskapet">
+            <div class="zero-line"></div>
+            <!-- Søyler genereres her -->
+        </div>
+    </div>
+
+    <div id="details" aria-live="polite">
+        <!-- Vises ved klikk -->
+    </div>
+
+    <footer style="margin-top: 24px; font-size: 0.75rem; color: var(--gray); text-align: center; line-height: 1.2;">
+        Kilde: Fredrikstad kommune / Fredriksstad Blad<br>
+        <i>*Netto utlegg = (Driftsutgifter + Investeringer) minus Leieinntekter.</i>
+    </footer>
+</div>
+
+<script>
+    const data = [
+        { year: 2013, inc: 7045, exp: 35224, inv: 26650525 },
+        { year: 2014, inc: 4047190, exp: 3836947, inv: 10590231 },
+        { year: 2015, inc: 3598990, exp: 2794107, inv: 0 },
+        { year: 2016, inc: 3688154, exp: 2967435, inv: 0 },
+        { year: 2017, inc: 822555, exp: 3214182, inv: 0 },
+        { year: 2018, inc: 1382336, exp: 3162373, inv: 252160 },
+        { year: 2019, inc: 1374613, exp: 3677684, inv: 0 },
+        { year: 2020, inc: 824089, exp: 2580115, inv: 4020244 },
+        { year: 2021, inc: 1839367, exp: 4750246, inv: 1954664 },
+        { year: 2022, inc: 2390823, exp: 5279712, inv: 1500000 },
+        { year: 2023, inc: 2560416, exp: 5181451, inv: 23254487 },
+        { year: 2024, inc: 3471924, exp: 3924891, inv: 11762564 },
+        { year: 2025, inc: 3756257, exp: 8331404, inv: 0 },
+        { year: 2026, inc: 248687, exp: 803545, inv: 0 }
+    ];
+
+    const chartEl = document.getElementById('chart');
+    const detailsEl = document.getElementById('details');
+    const counterEl = document.getElementById('main-counter');
+
+    let totalResult = 0;
+    const processedData = data.map(d => {
+        const netYear = (d.exp + d.inv) - d.inc;
+        totalResult += netYear;
+        
+        const isProfit = netYear < 0;
+        const absNet = Math.abs(netYear);
+        
+        return { ...d, netYear, isProfit, absNet };
+    });
+
+    const maxVal = 40000000; 
+
+    processedData.forEach(d => {
+        const group = document.createElement('div');
+        group.className = 'bar-group';
+        group.setAttribute('tabindex', '0');
+        group.setAttribute('role', 'button');
+        
+        const stacked = document.createElement('div');
+        stacked.className = 'stacked-bar' + (d.isProfit ? ' is-profit' : '');
+        
+        // Høyde i prosent av 40M
+        const heightPct = (d.absNet / maxVal) * 100;
+        stacked.style.height = `${Math.max(heightPct, d.absNet > 0 ? 1 : 0)}%`;
+
+        if (d.isProfit) {
+            // Grønn søyle for overskudd (går teknisk sett "opp" her for visuell enkelhet, men farget grønn)
+            const profSeg = document.createElement('div');
+            profSeg.className = 'bar-segment segment-profit';
+            profSeg.style.height = '100%';
+            stacked.appendChild(profSeg);
+        } else {
+            // Rød/Mørkerød for underskudd og investering
+            const driftUnderskudd = Math.max(0, d.exp - d.inc);
+            const driftPct = d.netYear > 0 ? (driftUnderskudd / d.netYear) * 100 : 0;
+            const invPct = d.netYear > 0 ? (d.inv / d.netYear) * 100 : 0;
+
+            const driftSeg = document.createElement('div');
+            driftSeg.className = 'bar-segment segment-drift';
+            driftSeg.style.height = `${driftPct}%`;
+
+            const invSeg = document.createElement('div');
+            invSeg.className = 'bar-segment segment-inv';
+            invSeg.style.height = `${invPct}%`;
+
+            stacked.appendChild(driftSeg);
+            stacked.appendChild(invSeg);
+        }
+
+        const label = document.createElement('div');
+        label.className = 'year-label';
+        label.innerText = d.year;
+
+        group.appendChild(stacked);
+        group.appendChild(label);
+        group.onclick = () => showDetails(d);
+        group.onkeypress = (e) => { if(e.key === 'Enter') showDetails(d); };
+        chartEl.appendChild(group);
+    });
+
+    function showDetails(d) {
+        const driftResult = d.inc - d.exp;
+        const netLabel = d.isProfit ? "Netto overskudd" : "Netto regning";
+        const color = d.isProfit ? 'var(--profit)' : 'var(--primary)';
+
+        detailsEl.innerHTML = `
+            <div>
+                <span class="details-title">Resultat for ${d.year}</span>
+                <div class="details-row"><span>Driftsresultat (Leie - Utgift):</span> <span style="color: ${driftResult >= 0 ? 'var(--profit)' : 'var(--primary)'}">${formatNo(driftResult)} kr</span></div>
+                ${d.inv > 0 ? `<div class="details-row"><span>Investeringer:</span> <span>${formatNo(d.inv)} kr</span></div>` : ''}
+                <div class="details-row details-total" style="color: ${color}"><span>${netLabel} ${d.year}:</span> <span>${formatNo(Math.abs(d.netYear))} kr</span></div>
+            </div>
+        `;
+    }
+
+    function formatNo(num) {
+        return Math.floor(num).toLocaleString('no-NO');
+    }
+
+    function animateValue(obj, start, end, duration) {
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            obj.innerHTML = formatNo(Math.floor(progress * (end - start) + start));
+            if (progress < 1) window.requestAnimationFrame(step);
+        };
+        window.requestAnimationFrame(step);
+    }
+
+    window.onload = () => animateValue(counterEl, 0, totalResult, 1500);
+
+    (function () {
+        if (window.self === window.top) return;
+        function sendHeight() {
+            const height = Math.ceil(document.documentElement.scrollHeight);
+            window.parent.postMessage({ type: "resize", height: height }, "*");
+        }
+        window.addEventListener("load", sendHeight);
+        window.addEventListener("resize", sendHeight);
+        if ("ResizeObserver" in window) {
+            const ro = new ResizeObserver(sendHeight);
+            ro.observe(document.body);
+        }
+    })();
+</script>
+</body>
+</html>
